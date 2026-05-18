@@ -1,7 +1,13 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { Lock, User, ArrowLeft } from 'lucide-react';
+
+// Hardcoded Staff Users for Demo (Moved from backend)
+const STAFF_USERS = [
+  { username: 'ravi', password: '123', name: 'Ravi', department: 'Hospital Labs' },
+  { username: 'ramu', password: '123', name: 'Ramu', department: 'Hospital Reception' },
+  { username: 'anvitha', password: '123', name: 'Anvitha', department: 'Bank Teller 1' },
+];
 
 export default function StaffLogin() {
   const navigate = useNavigate();
@@ -9,33 +15,27 @@ export default function StaffLogin() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = async (e) => {
+  const handleLogin = (e) => {
     e.preventDefault();
     setLoading(true);
     setError('');
 
-    try {
-      const res = await fetch('http://localhost:5000/api/admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(credentials)
-      });
-      
-      const data = await res.json();
-      
-      if (data.success) {
-        // Save the authenticated user profile
-        localStorage.setItem('staffUser', JSON.stringify(data.user));
+    setTimeout(() => {
+      const user = STAFF_USERS.find(
+        u => u.username.toLowerCase() === credentials.username.toLowerCase() && 
+             u.password === credentials.password
+      );
+
+      if (user) {
+        // Exclude password from the stored object
+        const { password, ...userProfile } = user;
+        localStorage.setItem('staffUser', JSON.stringify(userProfile));
         navigate('/admin');
       } else {
-        setError(data.error || 'Invalid credentials');
+        setError('Invalid username or password');
       }
-    } catch (err) {
-      console.error(err);
-      setError('Cannot connect to server. Ensure backend is running.');
-    } finally {
       setLoading(false);
-    }
+    }, 500); // Simulate network delay
   };
 
   return (
@@ -47,17 +47,14 @@ export default function StaffLogin() {
         <ArrowLeft size={24} />
       </button>
 
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full"
-      >
+      <div className="w-full">
         <div className="text-center mb-10">
           <div className="w-16 h-16 bg-sky-500/10 border border-sky-500/20 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(56,189,248,0.2)]">
             <Lock className="text-sky-400" size={32} />
           </div>
           <h2 className="text-3xl font-bold font-['Outfit'] mb-2">Staff Portal</h2>
           <p className="text-slate-400">Secure access for authorized personnel</p>
+          <p className="text-slate-500 text-xs mt-2">(Demo logins: ravi/123 or anvitha/123)</p>
         </div>
 
         <form onSubmit={handleLogin} className="glass-panel p-8 w-full relative overflow-hidden">
@@ -90,7 +87,7 @@ export default function StaffLogin() {
                 value={credentials.password}
                 onChange={e => setCredentials({...credentials, password: e.target.value})}
                 className="glass-input pl-12"
-                placeholder="Password (e.g. ravi123)"
+                placeholder="Password (e.g. 123)"
               />
             </div>
 
@@ -103,7 +100,7 @@ export default function StaffLogin() {
             </button>
           </div>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 }
